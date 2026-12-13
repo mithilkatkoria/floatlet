@@ -4,17 +4,31 @@
 #include "ui/hover_controls.h"
 #include "services/artwork.h"
 #include "services/call_latch.h"
+#include "services/call_surface.h"
 #include <iostream>
 #include <cstdlib>
 using namespace delight;
 int checks=0;
 void require(bool ok) { ++checks; if(!ok) { std::cerr<<"Failed check "<<checks<<'\n'; std::exit(1); } }
 int main() {
+    auto teams=callProvider(L"MS-Teams.exe");
+    require(teams==CallProvider::Teams);
+    require(callProvider(L"OtherTeams.exe")==CallProvider::Unknown);
+    auto incoming=ringingTitle(teams,L"Incoming video call from Alex - Microsoft Teams",false);
+    require(incoming.incoming&&incoming.caller==L"Alex");
+    require(!ringingTitle(teams,L"Alex | Calls - Microsoft Teams",false).incoming);
+    require(!ringingTitle(teams,L"Chat about an incoming call",false).incoming);
+    require(ringingTitle(CallProvider::Discord,L"Incoming Call - Discord",false).incoming);
+    require(!ringingTitle(CallProvider::WhatsApp,L"Voice call",true).incoming);
+    require(callControlRank(L"Accept with audio",CallAction::Answer)>callControlRank(L"Accept",CallAction::Answer));
+    require(callControlRank(L"Accept with video",CallAction::Answer)==0);
+    require(callControlRank(L"Turn camera off",CallAction::Camera)>0);
+    require(callControlRank(L"Camera settings",CallAction::Camera)==0);
     CallLatch call;
     require(call.update(true,false,true,true,1000));
     require(call.update(false,false,true,true,1001));
-    require(call.update(false,false,true,true,30999));
-    require(!call.update(false,false,true,true,31000));
+    require(call.update(false,false,true,true,1000+CallLatch::holdMs-1));
+    require(!call.update(false,false,true,true,1000+CallLatch::holdMs));
     require(call.update(true,false,true,true,32000));
     require(!call.update(false,true,true,true,32001));
     require(call.update(true,false,true,true,33000));

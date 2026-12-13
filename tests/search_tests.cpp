@@ -15,6 +15,11 @@ int main(){int checks=0;auto check=[&](bool yes){++checks;if(!yes){std::cerr<<"S
             check(std::abs((box.x-work.x)-(work.width-box.width)/2)<=1);
         }
     }
+    check(delight::spotifyName(L"SPOTIFY.EXE"));
+    check(delight::spotifyName(L"SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"));
+    check(!delight::spotifyName(L"Chrome"));
+    check(delight::spotifyBrowserTitle(L"Track One | Spotify - Google Chrome",L"track one"));
+    check(!delight::spotifyBrowserTitle(L"Another song | Spotify",L"Track One"));
     check(delight::appleMusicName(L"AppleInc.AppleMusicWin"));check(delight::appleMusicName(L"Apple Music - Web Player - Google Chrome"));check(!delight::appleMusicName(L"YouTube - Google Chrome"));check(delight::mediaBrowser(L"Chrome")==L"chrome");check(delight::mediaBrowser(L"Spotify.exe").empty());
     Result folder{L"folder",L"Certificates",L"C:\\Documents",L"",Kind::Folder};
     Result file{L"file",L"Maths Certificate.pdf",L"C:\\Documents\\Certificates",L"",Kind::File};

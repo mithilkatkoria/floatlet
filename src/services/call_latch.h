@@ -6,7 +6,7 @@ class CallLatch {
     std::uint64_t holdUntil=0;
     bool armed=false;
 public:
-    static constexpr std::uint64_t holdMs=30000;
+    static constexpr std::uint64_t holdMs=6000;
     bool update(bool observed,bool active,bool windowAlive,bool enabled,std::uint64_t now) {
         if(!enabled||!windowAlive||active){armed=false;return false;}
         if(observed){holdUntil=now+holdMs;armed=true;return true;}
