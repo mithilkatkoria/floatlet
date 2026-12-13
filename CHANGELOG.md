@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.3 - 2026-12-13
+
+- Spotify shows a distinct playback badge beside the album cover in compact and expanded views.
+- The timer ruler, armed alarm and stopwatch laps have subtle motion when the Clock panel is visible.
+- The minimized edge tab has a clearer handle and smoother transitions across displays.
+- Use the ZIP installer to start Floatlet with Windows. Existing installations retain their startup choice unless you pass -EnableStartup.
+
 ## 0.8.2 - 2026-11-04
 
 - The draey.dev credit opens the creator portfolio from the island, desktop settings and website.

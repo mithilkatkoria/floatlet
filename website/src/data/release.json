@@ -1,13 +1,13 @@
 {
-  "version": "0.8.2",
-  "date": "2026-11-04",
+  "version": "0.8.3",
+  "date": "2026-12-13",
   "architecture": "x64",
   "windows": "Windows 10 and 11",
-  "url": "https://github.com/mithilkatkoria/floatlet/releases/download/v0.8.2/Floatlet.exe",
-  "zipUrl": "https://github.com/mithilkatkoria/floatlet/releases/download/v0.8.2/Floatlet-0.8.2-x64.zip",
-  "size": 2386432,
-  "sha256": "95fb2d59cd4e34b1e95d117700a22c56d6b4a53b21f58f213839cf543657b7d8",
+  "url": "https://github.com/mithilkatkoria/floatlet/releases/download/v0.8.3/Floatlet.exe",
+  "zipUrl": "https://github.com/mithilkatkoria/floatlet/releases/download/v0.8.3/Floatlet-0.8.3-x64.zip",
+  "size": 2396160,
+  "sha256": "220025ec674848c65bda40f08f89bd605d52353fef4bd7a358a59ff3275c1c6b",
   "signing": "unsigned",
-  "notes": "https://github.com/mithilkatkoria/floatlet/releases/tag/v0.8.2",
+  "notes": "https://github.com/mithilkatkoria/floatlet/releases/tag/v0.8.3",
   "channel": "preview"
 }

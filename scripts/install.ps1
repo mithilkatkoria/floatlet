@@ -30,7 +30,7 @@ for ($attempt=0; $attempt -lt 12; $attempt++) {
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'uninstall.ps1') -Destination $install -Force
 $authConfig=Join-Path $Source 'auth.json'
 if (Test-Path -LiteralPath $authConfig) { Copy-Item -LiteralPath $authConfig -Destination (Join-Path $install 'auth.json') -Force }
-Set-Content -LiteralPath (Join-Path $install 'installed.marker') -Value 'Floatlet 0.8.2'
+Set-Content -LiteralPath (Join-Path $install 'installed.marker') -Value 'Floatlet 0.8.3'
 $shell=New-Object -ComObject WScript.Shell
 $shortcut=$shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Programs')) 'Floatlet.lnk'))
 $shortcut.TargetPath=$target
@@ -51,7 +51,7 @@ foreach ($oldName in @('Delight Island.lnk','Delay Island.lnk','Luma Island.lnk'
 }
 $run='HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 if ($EnableStartup) {
-    New-Item -Path $run -Force | Out-Null
+    if (!(Test-Path -LiteralPath $run)) { New-Item -Path $run -Force | Out-Null }
     $startupName='Floatlet'
     foreach ($key in @('DelightIsland','GlideIsland','Floatlet')) {
         $value=(Get-ItemProperty -Path $run -ErrorAction SilentlyContinue).$key
@@ -59,7 +59,7 @@ if ($EnableStartup) {
     }
     New-ItemProperty -Path $run -Name $startupName -Value ('"'+$target+'"') -PropertyType String -Force | Out-Null
     $approved='HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
-    New-Item -Path $approved -Force | Out-Null
+    if (!(Test-Path -LiteralPath $approved)) { New-Item -Path $approved -Force | Out-Null }
     New-ItemProperty -Path $approved -Name $startupName -Value ([byte[]](2,0,0,0,0,0,0,0,0,0,0,0)) -PropertyType Binary -Force | Out-Null
 }
 if ($existing) {
@@ -69,7 +69,7 @@ if ($existing) {
         if ($value -in @($oldTargets | ForEach-Object { '"'+$_+'"' })) { Set-ItemProperty -Path $run -Name $key -Value ('"'+$target+'"') }
     }
 } elseif (!$NoStartup) {
-    New-Item -Path $run -Force | Out-Null
+    if (!(Test-Path -LiteralPath $run)) { New-Item -Path $run -Force | Out-Null }
     New-ItemProperty -Path $run -Name Floatlet -Value ('"'+$target+'"') -PropertyType String -Force | Out-Null
 }
 foreach ($oldTarget in $oldTargets) { if ($existing -and (Test-Path -LiteralPath $oldTarget)) { Remove-Item -LiteralPath $oldTarget } }

@@ -8,14 +8,15 @@ using namespace winrt;
 using namespace Windows::Media::Control;
 namespace delight {
 namespace {
-bool appleMusicBrowserWindow(const std::wstring& source){
-    struct Probe{std::wstring browser;bool found=false;} probe{mediaBrowser(source)};
+bool brandedBrowserWindow(const std::wstring& source,const std::wstring& track,bool spotify){
+    if(spotify&&track.empty())return false;
+    struct Probe{std::wstring browser;const std::wstring& track;bool spotify;bool found=false;} probe{mediaBrowser(source),track,spotify};
     if(probe.browser.empty())return false;
     // Only inspect top-level titles for this browser, on a media metadata event.
     // No browser history, page content, hooks or polling are used.
     EnumWindows([](HWND window,LPARAM data)->BOOL{
         auto& p=*reinterpret_cast<Probe*>(data);if(!IsWindowVisible(window))return TRUE;
-        wchar_t title[512]{};GetWindowTextW(window,title,512);if(!appleMusicName(title))return TRUE;
+        wchar_t title[512]{};GetWindowTextW(window,title,512);if(!(p.spotify?spotifyBrowserTitle(title,p.track):appleMusicName(title)))return TRUE;
         DWORD pid=0;GetWindowThreadProcessId(window,&pid);auto process=OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION,FALSE,pid);if(!process)return TRUE;
         wchar_t path[32768]{};DWORD length=32768;bool matched=QueryFullProcessImageNameW(process,0,path,&length)&&mediaBrowser(path)==p.browser;CloseHandle(process);
         if(matched){p.found=true;return FALSE;}return TRUE;
@@ -45,8 +46,9 @@ fire_and_forget Media::refresh() {
     try {
         MediaSnapshot next;
         Windows::Storage::Streams::IRandomAccessStreamReference thumbnail{nullptr};
-        if(session){auto selected=session;auto p=co_await selected.TryGetMediaPropertiesAsync();if(id!=generation||!hwnd)co_return;auto info=selected.GetPlaybackInfo();auto controls=info.Controls();next.title=std::wstring(p.Title());next.artist=std::wstring(p.Artist());next.playing=info.PlaybackStatus()==GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing;next.play=controls.IsPlayPauseToggleEnabled();next.previous=controls.IsPreviousEnabled();next.next=controls.IsNextEnabled();auto source=std::wstring(selected.SourceAppUserModelId());next.source=source;next.spotify=source.find(L"Spotify")!=std::wstring::npos||source.find(L"spotify")!=std::wstring::npos;thumbnail=p.Thumbnail();}
-        next.appleMusic=appleMusicName(next.source)||appleMusicBrowserWindow(next.source);
+        if(session){auto selected=session;auto p=co_await selected.TryGetMediaPropertiesAsync();if(id!=generation||!hwnd)co_return;auto info=selected.GetPlaybackInfo();auto controls=info.Controls();next.title=std::wstring(p.Title());next.artist=std::wstring(p.Artist());next.playing=info.PlaybackStatus()==GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing;next.play=controls.IsPlayPauseToggleEnabled();next.previous=controls.IsPreviousEnabled();next.next=controls.IsNextEnabled();auto source=std::wstring(selected.SourceAppUserModelId());next.source=source;next.spotify=spotifyName(source);thumbnail=p.Thumbnail();}
+        if(!next.spotify)next.spotify=brandedBrowserWindow(next.source,next.title,true);
+        next.appleMusic=!next.spotify&&(appleMusicName(next.source)||brandedBrowserWindow(next.source,next.title,false));
         {std::scoped_lock lock(mutex);if(next.title==snapshot.title&&next.artist==snapshot.artist&&next.source==snapshot.source)next.artwork=snapshot.artwork;}
         // A player logo is not album artwork. Keep a crisp vector fallback when no cover is supplied.
         if(next.title.empty()&&!next.source.empty()){std::scoped_lock lock(mutex);if(next.source==snapshot.source&&!snapshot.title.empty()){next.title=snapshot.title;next.artist=snapshot.artist;next.artwork=snapshot.artwork;}else next.title=next.source.find(L"Apple")!=std::wstring::npos?L"Apple Music":L"Media playing";}
@@ -55,14 +57,16 @@ fire_and_forget Media::refresh() {
         bool lookup=!next.artwork&&(next.appleMusic||!mediaBrowser(next.source).empty())&&!next.artist.empty()&&(key!=lastLookupKey||GetTickCount64()-lastLookupAt>60000);
         pendingTitle=next.title;pendingArtist=next.artist;pendingSource=next.source;
         if(lookup){lastLookupKey=key;lastLookupAt=GetTickCount64();}
-        {std::scoped_lock lock(mutex);snapshot=std::move(next);} if(hwnd)PostMessageW(hwnd,WM_APP+2,0,0);
-        pendingGeneration=id;pendingArt=needsArt?thumbnail:nullptr;pendingLookup=lookup;if((needsArt||lookup)&&!decoding)decodeArtwork();
+        bool changed=false;
+        {std::scoped_lock lock(mutex);changed=next!=snapshot;snapshot=std::move(next);}
+        if(changed&&hwnd)PostMessageW(hwnd,WM_APP+2,0,0);
+        pendingArt=needsArt?thumbnail:nullptr;pendingLookup=lookup;if((needsArt||lookup)&&!decoding)decodeArtwork();
     }catch(...) {if(id==generation){std::scoped_lock lock(mutex);snapshot={L"Media unavailable",L"The player stopped responding"};if(hwnd)PostMessageW(hwnd,WM_APP+2,0,0);}}
 }
 fire_and_forget Media::decodeArtwork(){
     auto self=shared_from_this();decoding=true;apartment_context ui;
     while(hwnd&&(pendingArt||pendingLookup)){
-        auto reference=pendingArt;auto id=pendingGeneration;auto title=pendingTitle,artist=pendingArtist,source=pendingSource;bool lookup=pendingLookup;pendingLookup=false;pendingArt=nullptr;
+        auto reference=pendingArt;auto title=pendingTitle,artist=pendingArtist,source=pendingSource;bool lookup=pendingLookup;pendingLookup=false;pendingArt=nullptr;
         std::shared_ptr<Artwork> art;
         co_await resume_background();
         try{

@@ -37,11 +37,11 @@ struct Model {
 struct Size { float w, h; };
 inline Size sizeFor(State s, bool touch = false) {
     switch(s) {
-    case State::IncomingCall: return {342,88};
+    case State::IncomingCall: return {386,104};
     case State::Peek: return {272,56};
     case State::Music: return {344,154};
     case State::Shelf: case State::DragOver: case State::DraggingOut: return {356,196};
-    case State::Call: return {344,184};
+    case State::Call: return {344,216};
     case State::Timer: return {344,370};
     case State::Preferences: return {356,380};
     case State::SearchPreferences: return {356,530};

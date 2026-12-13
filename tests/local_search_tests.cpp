@@ -8,7 +8,7 @@ int main(int argc,char** argv){if(argc>1&&std::string(argv[1])=="--personal-audi
     Options o;o.sides=2;require(validShortcut(o));require(matchesShortcut(o,2));require(matchesShortcut(o,6));require(!matchesShortcut(o,1));require(!matchesShortcut(o,3));require(!matchesShortcut(o,18));o.sides=0;require(matchesShortcut(o,1)&&matchesShortcut(o,2));o.key=VK_F12;require(!validShortcut(o));o.key=VK_SPACE;o.sides=8;require(!validShortcut(o));o.modifiers=MOD_CONTROL;require(validShortcut(o));
     {std::ofstream(files/L"Projects"/L"Budget 2026.txt")<<"Original contents";std::ofstream(files/L"Caf\u00e9.txt")<<"Unicode";}
     std::atomic<unsigned> generation=1,notifications=0;std::wstring status;
-    auto wait=[&](LocalIndex& index,const std::wstring& query,size_t count){for(int i=0;i<400;++i){auto results=index.query(query,1,generation,status);if(results.size()==count&&status.find(L"Updating")==status.npos)return results;Sleep(10);}throw std::runtime_error("Index timeout");};
+    auto wait=[&](LocalIndex& index,const std::wstring& query,size_t count){for(int i=0;i<400;++i){auto results=index.query(query,1,generation,status);if(results.size()==count&&status.find(L"Updating")==status.npos)return results;Sleep(10);}std::wcerr<<L"Index timeout for "<<query<<L" (expected "<<count<<L"): "<<status<<L"\n";throw std::runtime_error("Index timeout");};
     {
         LocalIndex index([&]{++notifications;});index.configure(true,{files.wstring()},root/L"index.bin");
         for(int attempt=0;attempt<400&&notifications.load()==0;++attempt)Sleep(10);require(notifications.load()>0); // Configuration prewarms without a first query.

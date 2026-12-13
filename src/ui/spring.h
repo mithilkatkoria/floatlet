@@ -7,7 +7,7 @@ struct Spring {
     void snap(double p,double now){position=target=p;velocity=0;last=now;}
     void sample(double now){
         double dt=now-last;if(dt<=0)return;last=now;
-        constexpr double omega=26;
+        constexpr double omega=32;
         double delta=position-target,b=velocity+omega*delta,e=std::exp(-omega*dt);
         position=target+(delta+b*dt)*e;velocity=(velocity-omega*b*dt)*e;
     }
